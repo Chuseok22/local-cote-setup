@@ -1,0 +1,90 @@
+name: test
+
+# 모델과 Ollama 없이, 설치 스크립트와 solve.py가 macOS와 Windows에서 동작하는지 확인한다.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash 문법과 shellcheck
+        run: |
+          bash -n install.sh
+          shellcheck install.sh
+      - name: PowerShell 문법 검사
+        shell: pwsh
+        run: |
+          $errors = $null
+          $tokens = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { $_.ToString() }; exit 1 }
+          "문법 오류 없음"
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: 설치 (Ollama와 모델은 건너뜀)
+        run: bash install.sh --yes --skip-ollama --skip-model --dir "$RUNNER_TEMP/final_exam"
+        env:
+          COTE_BASE_URL: file://${{ github.workspace }}
+      - name: 설치된 파일 확인
+        run: |
+          for file in prompts/solve.py prompts/system_v5.txt prompts/output_rules.txt .cote-install; do
+            test -f "$RUNNER_TEMP/final_exam/$file" || { echo "없음: $file"; exit 1; }
+          done
+          test -d "$RUNNER_TEMP/final_exam/problems"
+          test -d "$RUNNER_TEMP/final_exam/answers"
+      - name: solve.py 시험 (가짜 Ollama 서버)
+        run: python3 tests/test_solve.py "$RUNNER_TEMP/final_exam/prompts"
+      - name: 제거 (내 문제와 풀이는 보존)
+        run: |
+          bash install.sh uninstall --yes --dir "$RUNNER_TEMP/final_exam"
+          test ! -f "$RUNNER_TEMP/final_exam/prompts/solve.py"
+          test -f "$RUNNER_TEMP/final_exam/answers/problem1.c"
+
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      COTE_BASE_URL: ${{ github.workspace }}
+      COTE_DIR: ${{ runner.temp }}\final_exam
+      COTE_YES: "1"
+      COTE_SKIP_OLLAMA: "1"
+      COTE_SKIP_MODEL: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: 설치 (Ollama와 모델은 건너뜀)
+        run: Get-Content -Raw -Encoding UTF8 .\install.ps1 | Invoke-Expression
+      - name: 설치된 파일 확인
+        run: |
+          foreach ($file in @("prompts\solve.py", "prompts\system_v5.txt", "prompts\output_rules.txt", ".cote-install")) {
+            if (-not (Test-Path (Join-Path $env:COTE_DIR $file))) { throw "없음: $file" }
+          }
+          if (-not (Test-Path (Join-Path $env:COTE_DIR "problems"))) { throw "없음: problems" }
+          if (-not (Test-Path (Join-Path $env:COTE_DIR "answers"))) { throw "없음: answers" }
+      - name: solve.py 시험 (가짜 Ollama 서버)
+        run: python tests/test_solve.py (Join-Path $env:COTE_DIR "prompts")
+      - name: 제거 (내 문제와 풀이는 보존)
+        env:
+          COTE_ACTION: uninstall
+        run: |
+          Get-Content -Raw -Encoding UTF8 .\install.ps1 | Invoke-Expression
+          if (Test-Path (Join-Path $env:COTE_DIR "prompts\solve.py")) { throw "프로그램 파일이 남아 있습니다" }
+          if (-not (Test-Path (Join-Path $env:COTE_DIR "answers\problem1.c"))) { throw "내 풀이가 지워졌습니다" }
