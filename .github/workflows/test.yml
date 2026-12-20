@@ -61,7 +61,6 @@ jobs:
         shell: ${{ matrix.shell }}
     env:
       COTE_BASE_URL: ${{ github.workspace }}
-      COTE_DIR: ${{ runner.temp }}\final_exam
       COTE_YES: "1"
       COTE_SKIP_OLLAMA: "1"
       COTE_SKIP_MODEL: "1"
@@ -71,20 +70,24 @@ jobs:
         with:
           python-version: "3.x"
       - name: 설치 (Ollama와 모델은 건너뜀)
-        run: Get-Content -Raw -Encoding UTF8 .\install.ps1 | Invoke-Expression
+        run: |
+          $env:COTE_DIR = Join-Path $env:RUNNER_TEMP "final_exam"
+          Get-Content -Raw -Encoding UTF8 .\install.ps1 | Invoke-Expression
       - name: 설치된 파일 확인
         run: |
+          $dir = Join-Path $env:RUNNER_TEMP "final_exam"
           foreach ($file in @("prompts\solve.py", "prompts\system_v5.txt", "prompts\output_rules.txt", ".cote-install")) {
-            if (-not (Test-Path (Join-Path $env:COTE_DIR $file))) { throw "없음: $file" }
+            if (-not (Test-Path (Join-Path $dir $file))) { throw "없음: $file" }
           }
-          if (-not (Test-Path (Join-Path $env:COTE_DIR "problems"))) { throw "없음: problems" }
-          if (-not (Test-Path (Join-Path $env:COTE_DIR "answers"))) { throw "없음: answers" }
+          if (-not (Test-Path (Join-Path $dir "problems"))) { throw "없음: problems" }
+          if (-not (Test-Path (Join-Path $dir "answers"))) { throw "없음: answers" }
       - name: solve.py 시험 (가짜 Ollama 서버)
-        run: python tests/test_solve.py (Join-Path $env:COTE_DIR "prompts")
+        run: python tests/test_solve.py (Join-Path $env:RUNNER_TEMP "final_exam\prompts")
       - name: 제거 (내 문제와 풀이는 보존)
-        env:
-          COTE_ACTION: uninstall
         run: |
+          $dir = Join-Path $env:RUNNER_TEMP "final_exam"
+          $env:COTE_DIR = $dir
+          $env:COTE_ACTION = "uninstall"
           Get-Content -Raw -Encoding UTF8 .\install.ps1 | Invoke-Expression
-          if (Test-Path (Join-Path $env:COTE_DIR "prompts\solve.py")) { throw "프로그램 파일이 남아 있습니다" }
-          if (-not (Test-Path (Join-Path $env:COTE_DIR "answers\problem1.c"))) { throw "내 풀이가 지워졌습니다" }
+          if (Test-Path (Join-Path $dir "prompts\solve.py")) { throw "프로그램 파일이 남아 있습니다" }
+          if (-not (Test-Path (Join-Path $dir "answers\problem1.c"))) { throw "내 풀이가 지워졌습니다" }
