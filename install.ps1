@@ -210,12 +210,12 @@ function Install-Model {
 
 function Get-RepoFile([string]$Relative) {
     $target = Join-Path $Dir $Relative
-    if ($DryRun) { Say "  (dry-run) $BaseUrl/final_exam/$Relative → $target"; return }
+    if ($DryRun) { Say "  (dry-run) $BaseUrl/src/$Relative → $target"; return }
     $temporary = [System.IO.Path]::GetTempFileName()
     if ($BaseUrl -match '^https?://') {
-        Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/final_exam/$Relative" -OutFile $temporary
+        Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/src/$Relative" -OutFile $temporary
     } else {
-        Copy-Item (Join-Path $BaseUrl "final_exam/$Relative") $temporary -Force
+        Copy-Item (Join-Path $BaseUrl "src/$Relative") $temporary -Force
     }
     if ((Test-Path $target) -and ((Get-FileHash $temporary).Hash -ne (Get-FileHash $target).Hash)) {
         Move-Item $target "$target.bak" -Force

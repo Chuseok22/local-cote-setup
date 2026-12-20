@@ -204,11 +204,11 @@ install_model() {
 fetch_file() {
   local relative="$1" target="$INSTALL_DIR/$1" temporary
   if [ "$DRY_RUN" = "1" ]; then
-    say "  (dry-run) $BASE_URL/final_exam/$relative → $target"
+    say "  (dry-run) $BASE_URL/src/$relative → $target"
     return 0
   fi
   temporary="$(mktemp)"
-  curl -fsSL "$BASE_URL/final_exam/$relative" -o "$temporary" || die "내려받지 못했습니다: $BASE_URL/final_exam/$relative"
+  curl -fsSL "$BASE_URL/src/$relative" -o "$temporary" || die "내려받지 못했습니다: $BASE_URL/src/$relative"
   if [ -f "$target" ] && ! cmp -s "$temporary" "$target"; then
     mv "$target" "$target.bak"
     say "기존 $relative 는 $relative.bak 으로 보관했습니다"

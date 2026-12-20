@@ -78,10 +78,10 @@ jobs:
         run: |
           $dir = Join-Path $env:RUNNER_TEMP "final_exam"
           foreach ($file in @("prompts\solve.py", "prompts\system_v5.txt", "prompts\output_rules.txt", ".cote-install")) {
-            if (-not (Test-Path (Join-Path $dir $file))) { throw "없음: $file" }
+            if (-not (Test-Path (Join-Path $dir $file))) { throw "missing: $file" }
           }
-          if (-not (Test-Path (Join-Path $dir "problems"))) { throw "없음: problems" }
-          if (-not (Test-Path (Join-Path $dir "answers"))) { throw "없음: answers" }
+          if (-not (Test-Path (Join-Path $dir "problems"))) { throw "missing: problems" }
+          if (-not (Test-Path (Join-Path $dir "answers"))) { throw "missing: answers" }
       - name: solve.py 시험 (가짜 Ollama 서버)
         run: python tests/test_solve.py (Join-Path $env:RUNNER_TEMP "final_exam\prompts")
       - name: 제거 (내 문제와 풀이는 보존)
@@ -90,5 +90,5 @@ jobs:
           $env:COTE_DIR = $dir
           $env:COTE_ACTION = "uninstall"
           Get-Content -Raw -Encoding UTF8 .\install.ps1 | Invoke-Expression
-          if (Test-Path (Join-Path $dir "prompts\solve.py")) { throw "프로그램 파일이 남아 있습니다" }
-          if (-not (Test-Path (Join-Path $dir "answers\problem1.c"))) { throw "내 풀이가 지워졌습니다" }
+          if (Test-Path (Join-Path $dir "prompts\solve.py")) { throw "program files remain after uninstall" }
+          if (-not (Test-Path (Join-Path $dir "answers\problem1.c"))) { throw "user answers were deleted" }

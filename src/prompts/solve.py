@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 from typing import List, Optional
 
-# 이 파일은 final_exam/prompts/ 안에 있으므로 한 단계 위(final_exam)가 기준 폴더다
+# 이 파일은 <설치 폴더>/prompts/ 안에 있으므로 한 단계 위(설치 폴더)가 기준 폴더다
 BASE = Path(__file__).resolve().parent.parent
 PROBLEM_DIR = BASE / "problems"
 ANSWER_DIR = BASE / "answers"
