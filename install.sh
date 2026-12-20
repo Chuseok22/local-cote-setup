@@ -4,7 +4,7 @@
 #   설치: curl -fsSL https://raw.githubusercontent.com/Chuseok22/local-cote-setup/main/install.sh | bash
 #   제거: curl -fsSL https://raw.githubusercontent.com/Chuseok22/local-cote-setup/main/install.sh | bash -s -- uninstall
 #
-# 옵션: --dir 경로  --yes(묻지 않고 기본값)  --skip-ollama  --skip-model  --skip-python  --dry-run(실행하지 않고 보여 주기)
+# 옵션: --dir 경로  --yes(묻지 않고 기본값)  --skip-ollama  --skip-model  --skip-python  --skip-check  --dry-run(실행하지 않고 보여 주기)
 set -euo pipefail
 
 BASE_URL="${COTE_BASE_URL:-https://raw.githubusercontent.com/Chuseok22/local-cote-setup/main}"
@@ -18,6 +18,7 @@ ASSUME_YES="${COTE_YES:-0}"
 SKIP_OLLAMA="${COTE_SKIP_OLLAMA:-0}"
 SKIP_MODEL="${COTE_SKIP_MODEL:-0}"
 SKIP_PYTHON="${COTE_SKIP_PYTHON:-0}"
+SKIP_CHECK="${COTE_SKIP_CHECK:-0}"
 DRY_RUN="${COTE_DRY_RUN:-0}"
 
 INSTALLED_OLLAMA=0
@@ -45,6 +46,7 @@ usage() {
   say "  --skip-ollama   Ollama 설치를 건너뜀"
   say "  --skip-model    모델 내려받기를 건너뜀"
   say "  --skip-python   Python 확인을 건너뜀"
+  say "  --skip-check    사양 검사를 건너뜀 (메모리나 디스크가 부족해도 계속)"
   say "  --dry-run       실행하지 않고 할 일만 보여 줌"
 }
 
@@ -84,6 +86,7 @@ while [ $# -gt 0 ]; do
     --skip-ollama) SKIP_OLLAMA=1 ;;
     --skip-model) SKIP_MODEL=1 ;;
     --skip-python) SKIP_PYTHON=1 ;;
+    --skip-check) SKIP_CHECK=1 ;;
     --dry-run) DRY_RUN=1 ;;
     -h | --help) usage; exit 0 ;;
     *) die "알 수 없는 옵션: $1" ;;
@@ -126,6 +129,7 @@ python_ok() {
 
 check_spec() {
   step 1 "사양 검사"
+  if [ "$SKIP_CHECK" = "1" ]; then say "건너뜀 (--skip-check)"; return 0; fi
   local memory_gb disk_gb
   memory_gb=$(($(sysctl -n hw.memsize) / 1073741824))
   disk_gb=$(df -Pk "$HOME" | awk 'NR == 2 {print int($4 / 1048576)}')

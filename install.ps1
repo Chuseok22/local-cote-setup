@@ -3,8 +3,8 @@
 #   설치: irm https://raw.githubusercontent.com/Chuseok22/local-cote-setup/main/install.ps1 | iex
 #   제거: $env:COTE_ACTION = "uninstall"; irm https://raw.githubusercontent.com/Chuseok22/local-cote-setup/main/install.ps1 | iex
 #
-# 환경 변수 옵션: COTE_DIR, COTE_YES=1, COTE_SKIP_OLLAMA=1, COTE_SKIP_MODEL=1, COTE_SKIP_PYTHON=1, COTE_DRY_RUN=1
-# 스크립트 옵션: -Uninstall -Yes -Dir 경로 -SkipOllama -SkipModel -SkipPython -DryRun
+# 환경 변수 옵션: COTE_DIR, COTE_YES=1, COTE_SKIP_OLLAMA=1, COTE_SKIP_MODEL=1, COTE_SKIP_PYTHON=1, COTE_SKIP_CHECK=1, COTE_DRY_RUN=1
+# 스크립트 옵션: -Uninstall -Yes -Dir 경로 -SkipOllama -SkipModel -SkipPython -SkipCheck -DryRun
 # 파일로 직접 실행할 때는 UTF-8로 읽어야 한글이 깨지지 않는다: Get-Content -Raw -Encoding UTF8 .\install.ps1 | iex
 param(
     [switch]$Uninstall,
@@ -13,6 +13,7 @@ param(
     [switch]$SkipOllama,
     [switch]$SkipModel,
     [switch]$SkipPython,
+    [switch]$SkipCheck,
     [switch]$DryRun
 )
 
@@ -35,6 +36,7 @@ if ((Get-Setting "COTE_YES" "0") -eq "1") { $Yes = $true }
 if ((Get-Setting "COTE_SKIP_OLLAMA" "0") -eq "1") { $SkipOllama = $true }
 if ((Get-Setting "COTE_SKIP_MODEL" "0") -eq "1") { $SkipModel = $true }
 if ((Get-Setting "COTE_SKIP_PYTHON" "0") -eq "1") { $SkipPython = $true }
+if ((Get-Setting "COTE_SKIP_CHECK" "0") -eq "1") { $SkipCheck = $true }
 if ((Get-Setting "COTE_DRY_RUN" "0") -eq "1") { $DryRun = $true }
 if (-not $Dir) {
     $profileDir = [Environment]::GetFolderPath("UserProfile")
@@ -117,6 +119,7 @@ function Find-Python {
 
 function Test-Spec {
     Show-Step "1" "사양 검사"
+    if ($SkipCheck) { Say "건너뜀 (-SkipCheck)"; return }
     $memoryGb = $null
     $diskGb = $null
     try { $memoryGb = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB) } catch { }

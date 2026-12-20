@@ -137,13 +137,14 @@ def report_leaks(plain: Path) -> None:
 def report_memory(source: Path, plain: Path, work_dir: Path) -> None:
     """메모리 오류(sanitizer)와 누수를 확인하고 실행 결과를 출력한다."""
     checked = work_dir / executable_name("checked")
-    sanitized = compile_c(source, checked, SANITIZER_FLAGS).returncode == 0
+    # Windows에서는 sanitizer 실행에 필요한 DLL이 없어 실행이 실패할 수 있어 쓰지 않는다
+    sanitized = (not IS_WINDOWS) and compile_c(source, checked, SANITIZER_FLAGS).returncode == 0
     result = run_binary([str(checked if sanitized else plain)])
     if result is None:
         print("실행: %d초 안에 끝나지 않음 (입력을 기다리는 코드일 수 있음)" % RUN_SECONDS)
         return
     if not sanitized:
-        print("메모리 오류 검사: 이 컴파일러에서는 지원하지 않아 생략")
+        print("메모리 오류 검사: 이 환경에서는 지원하지 않아 생략")
         if result.returncode != 0:
             print("비정상 종료 (종료 코드 %d)" % result.returncode)
     elif result.returncode == 0:

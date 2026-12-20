@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.x"
       - name: 설치 (Ollama와 모델은 건너뜀)
-        run: bash install.sh --yes --skip-ollama --skip-model --dir "$RUNNER_TEMP/final_exam"
+        run: bash install.sh --yes --skip-ollama --skip-model --skip-check --dir "$RUNNER_TEMP/final_exam"
         env:
           COTE_BASE_URL: file://${{ github.workspace }}
       - name: 설치된 파일 확인
@@ -64,6 +64,7 @@ jobs:
       COTE_YES: "1"
       COTE_SKIP_OLLAMA: "1"
       COTE_SKIP_MODEL: "1"
+      COTE_SKIP_CHECK: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

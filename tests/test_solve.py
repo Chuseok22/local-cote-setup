@@ -69,9 +69,11 @@ def run(module, arguments):
     return buffer.getvalue()
 
 
-def expect(condition: bool, message: str) -> None:
+def expect(condition: bool, message: str, detail: str = "") -> None:
     print(("통과: " if condition else "실패: ") + message)
     if not condition:
+        if detail:
+            print("--- 실제 출력 ---\n" + detail)
         raise SystemExit(1)
 
 
@@ -91,7 +93,7 @@ def main() -> None:
     expect("// 빈칸 [1]: 0" in (solve.ANSWER_DIR / "problem1.c").read_text(encoding="utf-8"), "코드 블록 표시 제거, 빈칸 주석 유지")
     expect("컴파일: 성공" in output, "컴파일 성공 출력")
     expect("빈칸 [1]: 0" in output, "빈칸 답 출력")
-    expect("0" in output.split("--- 실행 결과 ---")[-1], "실행 결과 출력")
+    expect("0" in output.split("--- 실행 결과 ---")[-1], "실행 결과 출력", output)
 
     expect("영문, 숫자" in output, "한글 파일 이름은 건너뜀")
 
